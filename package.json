@@ -1,0 +1,56 @@
+{
+  "name": "n8n-nodes-eigenscope",
+  "version": "0.2.19",
+  "description": "EigenScope Verified Community Node for n8n: Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) & 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub)",
+  "keywords": [
+    "n8n-community-node-package",
+    "eigenscope",
+    "orthocore",
+    "rag-security",
+    "prompt-injection",
+    "privacy"
+  ],
+  "license": "MIT",
+  "homepage": "https://eigenscope.guardianai.network",
+  "author": {
+    "name": "Aikhomu L F Okoedion (Guardian AI Inc.)",
+    "email": "support@guardianai.network",
+    "url": "https://eigenscope.guardianai.network"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LuckyOkoedion/n8n-nodes-eigenscope.git"
+  },
+  "main": "dist/nodes/EigenScope/EigenScope.node.js",
+  "types": "dist/nodes/EigenScope/EigenScope.node.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "files": [
+    "dist",
+    "credentials",
+    "nodes",
+    "LICENSE",
+    "README.md"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "credentials": [
+      "dist/credentials/EigenScopeApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/EigenScope/EigenScope.node.js"
+    ]
+  },
+  "peerDependencies": {
+    "n8n-workflow": ">=1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "n8n-workflow": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

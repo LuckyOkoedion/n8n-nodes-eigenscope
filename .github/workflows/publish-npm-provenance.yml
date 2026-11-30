@@ -1,0 +1,33 @@
+name: Publish n8n-nodes-eigenscope with npm Provenance
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Install TypeScript & Node types
+        run: npm install --no-save typescript@^5.6.3 @types/node@^20.0.0
+      - name: Build node & copy themed SVG icons
+        run: |
+          npm run build
+          cp nodes/EigenScope/eigenscope.svg dist/nodes/EigenScope/eigenscope.svg
+          cp nodes/EigenScope/eigenscope.dark.svg dist/nodes/EigenScope/eigenscope.dark.svg
+      - name: Verify tarball dry-run
+        run: npm pack --dry-run
+      - name: Publish with mandatory n8n npm provenance attestation
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
