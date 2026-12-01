@@ -19,7 +19,12 @@ jobs:
           node-version: '20'
           registry-url: 'https://registry.npmjs.org'
       - name: Install TypeScript, Node types & n8n-workflow
-        run: npm install --no-save --ignore-scripts typescript@^5.6.3 @types/node@^20.0.0 n8n-workflow
+        run: |
+          npm install --no-save --ignore-scripts typescript@^5.6.3 @types/node@^20.0.0
+          npm pack --silent n8n-workflow
+          mkdir -p node_modules/n8n-workflow
+          tar -xzf n8n-workflow-*.tgz -C node_modules/n8n-workflow --strip-components=1
+          rm -f n8n-workflow-*.tgz
       - name: Build node & copy themed SVG icons
         run: |
           npm run build
