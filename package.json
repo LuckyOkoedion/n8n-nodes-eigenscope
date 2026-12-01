@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-eigenscope",
-  "version": "0.2.19",
+  "version": "0.2.20",
   "description": "EigenScope Verified Community Node for n8n: Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) & 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub)",
   "keywords": [
     "n8n-community-node-package",
@@ -14,7 +14,7 @@
   "homepage": "https://eigenscope.guardianai.network",
   "author": {
     "name": "Aikhomu L F Okoedion (Guardian AI Inc.)",
-    "email": "support@guardianai.network",
+    "email": "aikhomu.okoedion@guardianai.network",
     "url": "https://eigenscope.guardianai.network"
   },
   "repository": {
