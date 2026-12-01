@@ -18,8 +18,8 @@ jobs:
         with:
           node-version: '20'
           registry-url: 'https://registry.npmjs.org'
-      - name: Install TypeScript & Node types
-        run: npm install --no-save typescript@^5.6.3 @types/node@^20.0.0
+      - name: Install TypeScript, Node types & n8n-workflow
+        run: npm install --no-save --ignore-scripts typescript@^5.6.3 @types/node@^20.0.0 n8n-workflow
       - name: Build node & copy themed SVG icons
         run: |
           npm run build
