@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-eigenscope",
-  "version": "0.2.21",
+  "version": "0.2.22",
   "description": "EigenScope Verified Community Node for n8n: Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) & 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub)",
   "keywords": [
     "n8n-community-node-package",
@@ -24,7 +24,7 @@
   "main": "dist/nodes/EigenScope/EigenScope.node.js",
   "types": "dist/nodes/EigenScope/EigenScope.node.d.ts",
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json && node -e \"const fs=require('fs');fs.mkdirSync('dist/nodes/EigenScope',{recursive:true});for(const f of ['eigenscope.svg','eigenscope.dark.svg'])fs.copyFileSync('nodes/EigenScope/'+f,'dist/nodes/EigenScope/'+f);\""
   },
   "files": [
     "dist",

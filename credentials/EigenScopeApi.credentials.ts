@@ -1,44 +1,21 @@
-export interface EigenScopeCredentialProperty {
-  displayName: string;
-  name: string;
-  type: "string" | "hidden" | "boolean";
-  typeOptions?: {
-    password?: boolean;
-  };
-  default: string | boolean;
-  required?: boolean;
-  placeholder?: string;
-  description?: string;
-}
+import type {
+  IAuthenticateGeneric,
+  Icon,
+  ICredentialTestRequest,
+  ICredentialType,
+  INodeProperties,
+} from "n8n-workflow";
 
-export interface EigenScopeICredentialType {
-  name: string;
-  displayName: string;
-  documentationUrl: string;
-  properties: EigenScopeCredentialProperty[];
-  authenticate: {
-    type: "generic";
-    properties: {
-      headers: {
-        Authorization: string;
-      };
-    };
-  };
-  test: {
-    request: {
-      baseURL: string;
-      url: string;
-      method: "GET";
-    };
-  };
-}
-
-export class EigenScopeApi implements EigenScopeICredentialType {
+export class EigenScopeApi implements ICredentialType {
   name = "eigenScopeApi";
   displayName = "EigenScope OrthoCore API";
+  icon: Icon = {
+    light: "file:../nodes/EigenScope/eigenscope.svg",
+    dark: "file:../nodes/EigenScope/eigenscope.dark.svg",
+  };
   documentationUrl = "https://eigenscope.guardianai.network/integrations";
 
-  properties: EigenScopeCredentialProperty[] = [
+  properties: INodeProperties[] = [
     {
       displayName: "Endpoint URL",
       name: "endpointUrl",
@@ -62,8 +39,8 @@ export class EigenScopeApi implements EigenScopeICredentialType {
     },
   ];
 
-  authenticate = {
-    type: "generic" as const,
+  authenticate: IAuthenticateGeneric = {
+    type: "generic",
     properties: {
       headers: {
         Authorization: "=Bearer {{$credentials.bearerToken}}",
@@ -71,11 +48,11 @@ export class EigenScopeApi implements EigenScopeICredentialType {
     },
   };
 
-  test = {
+  test: ICredentialTestRequest = {
     request: {
-      baseURL: "={{$credentials.endpointUrl.replace(/\\/+$/, '')}}",
+      baseURL: "={{$credentials?.endpointUrl}}",
       url: "/v1/health",
-      method: "GET" as const,
+      method: "GET",
     },
   };
 }

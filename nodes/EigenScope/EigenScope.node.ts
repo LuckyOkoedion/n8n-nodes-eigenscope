@@ -1,5 +1,5 @@
-import type { IExecuteFunctions, INodeExecutionData, JsonObject } from "n8n-workflow";
-import { NodeApiError, NodeOperationError, sleep } from "n8n-workflow";
+import type { IExecuteFunctions, INodeExecutionData, INodeType, INodeTypeDescription, JsonObject } from "n8n-workflow";
+import { NodeApiError, NodeConnectionTypes, NodeOperationError, sleep } from "n8n-workflow";
 
 import {
   CONTRACT_VERSION,
@@ -47,8 +47,8 @@ export {
 };
 export type { EigenScopeOperation, ExecuteEigenScopeOperationInput } from "./eigenScopeClient";
 
-export class EigenScope {
-  description = {
+export class EigenScope implements INodeType {
+  description: INodeTypeDescription = {
     displayName: "EigenScope",
     name: "eigenScope",
     icon: {
@@ -57,14 +57,15 @@ export class EigenScope {
     },
     group: ["transform"],
     version: 1,
+    usableAsTool: true,
     subtitle: '={{$parameter["operation"]}}',
     description:
       "Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) & 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub)",
     defaults: {
       name: "EigenScope",
     },
-    inputs: ["main"],
-    outputs: ["main"],
+    inputs: [NodeConnectionTypes.Main],
+    outputs: [NodeConnectionTypes.Main],
     credentials: [
       {
         name: "eigenScopeApi",
