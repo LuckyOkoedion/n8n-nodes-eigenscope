@@ -1,4 +1,4 @@
-# n8n-nodes-eigenscope (`0.2.23`)
+# n8n-nodes-eigenscope (`0.2.24`)
 
 Verified Community Node for **n8n** providing Two-Axis RAG Defense (`/v1/rag/ingest`, `/v1/rag/retrieve`), 4-Channel Prompt Separation & Restoration (`/v1/decompose`, `/v1/rehydrate`), and Vault Ticket Scrubbing (`/v1/vault/scrub`).
 
