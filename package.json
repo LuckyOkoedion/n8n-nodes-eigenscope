@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-eigenscope",
-  "version": "0.2.22",
+  "version": "0.2.23",
   "description": "EigenScope Verified Community Node for n8n: Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) & 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub)",
   "keywords": [
     "n8n-community-node-package",

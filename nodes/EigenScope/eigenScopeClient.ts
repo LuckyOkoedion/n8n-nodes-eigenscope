@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-export const N8N_EIGENSCOPE_VERSION = "0.2.21";
+export const N8N_EIGENSCOPE_VERSION = "0.2.23";
 export const CONTRACT_VERSION = "2026-10-18.v1";
 export const DEFAULT_BASE_URL = "https://eigenscope.guardianai.network";
 
@@ -316,8 +316,8 @@ export async function executeEigenScopeOperation(
           requestId,
         });
       }
-      const effTopK = Math.min(RAG_MAX_TOP_K, Math.max(topK as number, RAG_MAX_TOP_K));
-      const effPoolN = Math.min(RAG_MAX_CANDIDATES, Math.max(candidatePoolN as number, 256));
+      const effTopK = Math.min(RAG_MAX_TOP_K, Math.max(1, topK as number));
+      const effPoolN = Math.min(RAG_MAX_CANDIDATES, Math.max(1, candidatePoolN as number));
       path = "/v1/rag/retrieve";
       body = {
         schema_version: 1,
