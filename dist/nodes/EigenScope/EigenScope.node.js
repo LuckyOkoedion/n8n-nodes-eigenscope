@@ -22,274 +22,363 @@ Object.defineProperty(exports, "newIdempotencyKey", { enumerable: true, get: fun
 Object.defineProperty(exports, "newRequestId", { enumerable: true, get: function () { return eigenScopeClient_1.newRequestId; } });
 Object.defineProperty(exports, "validateServiceOrigin", { enumerable: true, get: function () { return eigenScopeClient_1.validateServiceOrigin; } });
 class EigenScope {
-    description = {
-        displayName: "EigenScope",
-        name: "eigenScope",
-        icon: {
-            light: "file:eigenscope.svg",
-            dark: "file:eigenscope.dark.svg",
-        },
-        group: ["transform"],
-        version: 1,
-        subtitle: '={{$parameter["operation"]}}',
-        description: "Two-Axis RAG Defense (/v1/rag/ingest, /v1/rag/retrieve) & 4-Channel Prompt Separation (/v1/decompose, /v1/rehydrate, /v1/vault/scrub)",
-        defaults: {
-            name: "EigenScope",
-        },
-        inputs: ["main"],
-        outputs: ["main"],
-        credentials: [
-            {
-                name: "eigenScopeApi",
-                required: true,
+    constructor() {
+        this.description = {
+            displayName: "EigenScope",
+            name: "eigenScope",
+            icon: {
+                light: "file:eigenscope.svg",
+                dark: "file:eigenscope.dark.svg",
             },
-        ],
-        properties: [
-            {
-                displayName: "Resource",
-                name: "resource",
-                type: "options",
-                noDataExpression: true,
-                options: [
-                    { name: "RAG Defense Gate", value: "rag" },
-                    { name: "Prompt Separation & Restoration", value: "separation" },
-                    { name: "Vault Custody", value: "vault" },
-                ],
-                default: "rag",
+            group: ["transform"],
+            version: 1,
+            usableAsTool: true,
+            subtitle: '={{$parameter["operation"]}}',
+            description: "Protect sensitive customer details before AI calls, block hidden prompt injections in RAG documents, and restore exact values back into AI replies while keeping full control of your AI model.",
+            defaults: {
+                name: "EigenScope",
             },
-            {
-                displayName: "Operation",
-                name: "operation",
-                type: "options",
-                noDataExpression: true,
-                displayOptions: { show: { resource: ["rag"] } },
-                options: [
-                    {
-                        name: "RAG Ingest",
-                        value: "ragIngest",
-                        description: "Stage and score a document via POST /v1/rag/ingest",
-                        action: "Ingest RAG document",
-                    },
-                    {
-                        name: "RAG Retrieve",
-                        value: "ragRetrieve",
-                        description: "Retrieve admitted context and quarantine poisoned chunks via POST /v1/rag/retrieve",
-                        action: "Retrieve gated RAG context",
-                    },
-                ],
-                default: "ragIngest",
-            },
-            {
-                displayName: "Operation",
-                name: "operation",
-                type: "options",
-                noDataExpression: true,
-                displayOptions: { show: { resource: ["separation"] } },
-                options: [
-                    {
-                        name: "Decompose",
-                        value: "decompose",
-                        description: "Vault sensitive spans and sanitize untrusted instructions via POST /v1/decompose",
-                        action: "Decompose prompt or tool output",
-                    },
-                    {
-                        name: "Rehydrate",
-                        value: "rehydrate",
-                        description: "Restore vaulted symbols in your LLM response via POST /v1/rehydrate",
-                        action: "Rehydrate model output",
-                    },
-                ],
-                default: "decompose",
-            },
-            {
-                displayName: "Operation",
-                name: "operation",
-                type: "options",
-                noDataExpression: true,
-                displayOptions: { show: { resource: ["vault"] } },
-                options: [
-                    {
-                        name: "Vault Scrub",
-                        value: "vaultScrub",
-                        description: "Explicitly zeroize a vault ticket via POST /v1/vault/scrub",
-                        action: "Scrub vault ticket",
-                    },
-                ],
-                default: "vaultScrub",
-            },
-            {
-                displayName: "Document ID",
-                name: "docId",
-                type: "string",
-                default: "",
-                required: true,
-                displayOptions: { show: { operation: ["ragIngest"] } },
-                description: "Unique document identifier (1..256 chars)",
-            },
-            {
-                displayName: "Title",
-                name: "title",
-                type: "string",
-                default: "",
-                displayOptions: { show: { operation: ["ragIngest"] } },
-                description: "Optional document title",
-            },
-            {
-                displayName: "Text",
-                name: "text",
-                type: "string",
-                typeOptions: { rows: 4 },
-                default: "",
-                required: true,
-                displayOptions: { show: { operation: ["ragIngest", "decompose"] } },
-                description: "Document text or raw prompt/tool output to protect",
-            },
-            {
-                displayName: "Query",
-                name: "query",
-                type: "string",
-                default: "",
-                required: true,
-                displayOptions: { show: { operation: ["ragRetrieve"] } },
-                description: "Search query evaluated against the volatile RAG index",
-            },
-            {
-                displayName: "Top K",
-                name: "topK",
-                type: "number",
-                typeOptions: { minValue: 1, maxValue: 100 },
-                default: 10,
-                displayOptions: { show: { operation: ["ragRetrieve"] } },
-            },
-            {
-                displayName: "Candidate Pool N",
-                name: "candidatePoolN",
-                type: "number",
-                typeOptions: { minValue: 1, maxValue: 512 },
-                default: 50,
-                displayOptions: { show: { operation: ["ragRetrieve"] } },
-            },
-            {
-                displayName: "SIR Threshold",
-                name: "sirThreshold",
-                type: "number",
-                typeOptions: { minValue: 0.15, maxValue: 0.65, numberPrecision: 2 },
-                default: 0.35,
-                displayOptions: { show: { operation: ["ragIngest", "ragRetrieve"] } },
-            },
-            {
-                displayName: "Intent Threshold",
-                name: "intentThreshold",
-                type: "number",
-                typeOptions: { minValue: 0.05, maxValue: 0.95, numberPrecision: 2 },
-                default: 0.35,
-                displayOptions: { show: { operation: ["ragIngest", "ragRetrieve"] } },
-            },
-            {
-                displayName: "Vault Ticket",
-                name: "vaultTicket",
-                type: "string",
-                default: "",
-                required: true,
-                displayOptions: { show: { operation: ["rehydrate", "vaultScrub"] } },
-                description: "Vault ticket returned by /v1/decompose or /v1/rag/*",
-            },
-            {
-                displayName: "LLM Task Output",
-                name: "llmTaskOutput",
-                type: "string",
-                typeOptions: { rows: 4 },
-                default: "",
-                required: true,
-                displayOptions: { show: { operation: ["rehydrate"] } },
-                description: "Completion text returned by your own LLM provider call",
-            },
-            {
-                displayName: "Target Style Register",
-                name: "targetStyleRegister",
-                type: "options",
-                displayOptions: { show: { operation: ["rehydrate"] } },
-                options: [
-                    { name: "Neutral Institutional Brief", value: "neutral_institutional_brief" },
-                    { name: "Concise Technical Bullet", value: "concise_technical_bullet" },
-                    { name: "Preserve LLM Default", value: "preserve_llm_default" },
-                    { name: "Executive Summary", value: "executive_summary" },
-                ],
-                default: "neutral_institutional_brief",
-            },
-            {
-                displayName: "Consume and Scrub Vault Ticket",
-                name: "consumeAndScrubVaultTicket",
-                type: "boolean",
-                default: true,
-                displayOptions: { show: { operation: ["rehydrate"] } },
-            },
-            {
-                displayName: "Input Kind",
-                name: "kind",
-                type: "options",
-                displayOptions: { show: { operation: ["decompose"] } },
-                options: [
-                    { name: "Raw Text", value: "raw_text" },
-                    { name: "Structured JSON", value: "structured_json" },
-                    { name: "Chat Messages", value: "chat_messages" },
-                ],
-                default: "raw_text",
-            },
-            {
-                displayName: "Token Limit",
-                name: "tokenLimit",
-                type: "number",
-                typeOptions: { minValue: 1, maxValue: 4096 },
-                default: 4096,
-                displayOptions: { show: { operation: ["decompose"] } },
-            },
-            {
-                displayName: "Return Token Saliency",
-                name: "returnTokenSaliency",
-                type: "boolean",
-                default: false,
-                displayOptions: { show: { operation: ["decompose"] } },
-            },
-            {
-                displayName: "Separation Policy (Optional JSON)",
-                name: "separationPolicy",
-                type: "string",
-                default: "",
-                displayOptions: { show: { operation: ["decompose"] } },
-                description: "Optional JSON SeparationPolicyV1 object overriding defaults",
-            },
-        ],
-    };
+            inputs: [n8n_workflow_1.NodeConnectionTypes.Main],
+            outputs: [n8n_workflow_1.NodeConnectionTypes.Main],
+            credentials: [
+                {
+                    name: "eigenScopeApi",
+                    required: true,
+                },
+            ],
+            properties: [
+                {
+                    displayName: "Resource",
+                    name: "resource",
+                    type: "options",
+                    noDataExpression: true,
+                    options: [
+                        { name: "RAG Defense Gate", value: "rag" },
+                        { name: "Prompt Separation & Restoration", value: "separation" },
+                        { name: "Vault Custody", value: "vault" },
+                    ],
+                    default: "rag",
+                    description: "Choose whether to screen knowledge-base documents, protect/restore prompts, or manually clear a temporary vault.",
+                },
+                {
+                    displayName: "Operation",
+                    name: "operation",
+                    type: "options",
+                    noDataExpression: true,
+                    displayOptions: { show: { resource: ["rag"] } },
+                    options: [
+                        {
+                            name: "RAG Ingest",
+                            value: "ragIngest",
+                            description: "Screen a knowledge-base document for hidden prompt injections before storing it",
+                            action: "Ingest RAG document",
+                        },
+                        {
+                            name: "RAG Retrieve",
+                            value: "ragRetrieve",
+                            description: "Search your screened documents and keep only safe passages for your AI prompt",
+                            action: "Retrieve gated RAG context",
+                        },
+                    ],
+                    default: "ragIngest",
+                },
+                {
+                    displayName: "Operation",
+                    name: "operation",
+                    type: "options",
+                    noDataExpression: true,
+                    displayOptions: { show: { resource: ["separation"] } },
+                    options: [
+                        {
+                            name: "Decompose",
+                            value: "decompose",
+                            description: "Replace sensitive names, numbers, and secrets with safe placeholders before calling your LLM",
+                            action: "Decompose prompt or tool output",
+                        },
+                        {
+                            name: "Rehydrate",
+                            value: "rehydrate",
+                            description: "Put the exact original names and numbers back into your LLM response",
+                            action: "Rehydrate model output",
+                        },
+                    ],
+                    default: "decompose",
+                },
+                {
+                    displayName: "Operation",
+                    name: "operation",
+                    type: "options",
+                    noDataExpression: true,
+                    displayOptions: { show: { resource: ["vault"] } },
+                    options: [
+                        {
+                            name: "Vault Scrub",
+                            value: "vaultScrub",
+                            description: "Manually erase a temporary vault ticket right away when a branch finishes",
+                            action: "Scrub vault ticket",
+                        },
+                    ],
+                    default: "vaultScrub",
+                },
+                {
+                    displayName: "Document ID",
+                    name: "docId",
+                    type: "string",
+                    default: "",
+                    required: true,
+                    displayOptions: { show: { operation: ["ragIngest"] } },
+                    description: "Unique identifier for this document (1 to 256 characters, such as 'kb-billing-01').",
+                },
+                {
+                    displayName: "Text",
+                    name: "text",
+                    type: "string",
+                    typeOptions: { rows: 4 },
+                    default: "",
+                    required: true,
+                    displayOptions: { show: { operation: ["ragIngest", "decompose"] } },
+                    description: "Text to protect or screen—such as a customer email, contract note, tool output, or help-center article.",
+                },
+                {
+                    displayName: "Query",
+                    name: "query",
+                    type: "string",
+                    default: "",
+                    required: true,
+                    displayOptions: { show: { operation: ["ragRetrieve"] } },
+                    description: "The user question or search query used to find safe matching documents.",
+                },
+                {
+                    displayName: "Vault Ticket",
+                    name: "vaultTicket",
+                    type: "string",
+                    default: "",
+                    required: true,
+                    displayOptions: { show: { operation: ["rehydrate", "vaultScrub"] } },
+                    description: "Short-lived vault ticket returned by the earlier Decompose step (starts with 'vlt_').",
+                },
+                {
+                    displayName: "LLM Task Output",
+                    name: "llmTaskOutput",
+                    type: "string",
+                    typeOptions: { rows: 4 },
+                    default: "",
+                    required: true,
+                    displayOptions: { show: { operation: ["rehydrate"] } },
+                    description: "The draft response returned by your OpenAI, Anthropic, Gemini, or other AI node.",
+                },
+                {
+                    displayName: "Input Kind",
+                    name: "kind",
+                    type: "options",
+                    displayOptions: { show: { operation: ["decompose"] } },
+                    options: [
+                        {
+                            name: "Raw Text",
+                            value: "raw_text",
+                            description: "Ordinary text such as support tickets, emails, notes, or contracts",
+                        },
+                        {
+                            name: "Structured JSON",
+                            value: "structured_json",
+                            description: "JSON payloads, CRM records, or webhook bodies",
+                        },
+                        {
+                            name: "Chat Messages",
+                            value: "chat_messages",
+                            description: "Serialized conversation turns or chat history",
+                        },
+                    ],
+                    default: "raw_text",
+                    description: "Choose the format of the input text so EigenScope handles fields cleanly.",
+                },
+                {
+                    displayName: "Options",
+                    name: "options",
+                    type: "collection",
+                    placeholder: "Add Option",
+                    default: {},
+                    displayOptions: { show: { operation: ["ragIngest"] } },
+                    options: [
+                        {
+                            displayName: "Intent Threshold",
+                            name: "intentThreshold",
+                            type: "number",
+                            typeOptions: { minValue: 0.05, maxValue: 0.95, numberPrecision: 2 },
+                            default: 0.35,
+                            description: "How strictly to block hidden command/hijack instructions in the document (0.05 to 0.95, default 0.35). Lower catches more subtle phrasing; raise if trusted reference text is blocked.",
+                        },
+                        {
+                            displayName: "SIR Threshold",
+                            name: "sirThreshold",
+                            type: "number",
+                            typeOptions: { minValue: 0.15, maxValue: 0.65, numberPrecision: 2 },
+                            default: 0.35,
+                            description: "Sensitivity for catching untrusted instruction overrides inside a document (0.15 to 0.65, default 0.35).",
+                        },
+                        {
+                            displayName: "Title",
+                            name: "title",
+                            type: "string",
+                            default: "",
+                            description: "Optional human-friendly title shown in search and screening results (for example, 'Billing Policy').",
+                        },
+                    ],
+                },
+                {
+                    displayName: "Options",
+                    name: "options",
+                    type: "collection",
+                    placeholder: "Add Option",
+                    default: {},
+                    displayOptions: { show: { operation: ["ragRetrieve"] } },
+                    options: [
+                        {
+                            displayName: "Candidate Pool Size",
+                            name: "candidatePoolN",
+                            type: "number",
+                            typeOptions: { minValue: 1, maxValue: 512 },
+                            default: 50,
+                            description: "How many matching chunks to check before picking final answers (1 to 512, default 50). Increase this when searching large document sets so enough clean results survive filtering.",
+                        },
+                        {
+                            displayName: "Intent Threshold",
+                            name: "intentThreshold",
+                            type: "number",
+                            typeOptions: { minValue: 0.05, maxValue: 0.95, numberPrecision: 2 },
+                            default: 0.35,
+                            description: "How strictly to block hidden command/hijack instructions in retrieved chunks (0.05 to 0.95, default 0.35).",
+                        },
+                        {
+                            displayName: "SIR Threshold",
+                            name: "sirThreshold",
+                            type: "number",
+                            typeOptions: { minValue: 0.15, maxValue: 0.65, numberPrecision: 2 },
+                            default: 0.35,
+                            description: "Sensitivity for filtering suspicious or off-topic retrieved chunks at query time (0.15 to 0.65, default 0.35).",
+                        },
+                        {
+                            displayName: "Top K",
+                            name: "topK",
+                            type: "number",
+                            typeOptions: { minValue: 1, maxValue: 100 },
+                            default: 10,
+                            description: "Maximum number of clean, approved passages to return to your AI node (1 to 100, default 10). Keep small (3 to 5) for focused chat answers.",
+                        },
+                    ],
+                },
+                {
+                    displayName: "Options",
+                    name: "options",
+                    type: "collection",
+                    placeholder: "Add Option",
+                    default: {},
+                    displayOptions: { show: { operation: ["decompose"] } },
+                    options: [
+                        {
+                            displayName: "Return Token Saliency",
+                            name: "returnTokenSaliency",
+                            type: "boolean",
+                            default: false,
+                            description: "Include extra sensitivity details per token for debugging (Raw Text mode only; leave off in normal workflows to keep node output light).",
+                        },
+                        {
+                            displayName: "Separation Policy (JSON)",
+                            name: "separationPolicy",
+                            type: "string",
+                            default: "",
+                            description: "Optional JSON policy object if your security team wants custom threshold overrides. Leave blank to use recommended defaults.",
+                        },
+                        {
+                            displayName: "Token Limit",
+                            name: "tokenLimit",
+                            type: "number",
+                            typeOptions: { minValue: 1, maxValue: 4096 },
+                            default: 4096,
+                            description: "Maximum number of tokens processed from the input text (1 to 4096, default 4096).",
+                        },
+                    ],
+                },
+                {
+                    displayName: "Options",
+                    name: "options",
+                    type: "collection",
+                    placeholder: "Add Option",
+                    default: {},
+                    displayOptions: { show: { operation: ["rehydrate"] } },
+                    options: [
+                        {
+                            displayName: "Consume and Scrub Vault Ticket",
+                            name: "consumeAndScrubVaultTicket",
+                            type: "boolean",
+                            default: true,
+                            description: "Automatically wipe the temporary vault ticket as soon as original values are restored (recommended). Turn off only if downstream branches need the same ticket, then clear it with Vault Scrub.",
+                        },
+                        {
+                            displayName: "Target Style Register",
+                            name: "targetStyleRegister",
+                            type: "options",
+                            options: [
+                                { name: "Neutral Institutional Brief", value: "neutral_institutional_brief" },
+                                { name: "Concise Technical Bullet", value: "concise_technical_bullet" },
+                                { name: "Preserve LLM Default", value: "preserve_llm_default" },
+                                { name: "Executive Summary", value: "executive_summary" },
+                            ],
+                            default: "neutral_institutional_brief",
+                            description: "Optional tone preference for restored text. Choose Preserve LLM Default to keep your model's exact formatting intact.",
+                        },
+                    ],
+                },
+            ],
+        };
+    }
     async execute() {
         const items = this.getInputData();
         const credentials = await this.getCredentials("eigenScopeApi");
         const endpointUrl = String(credentials.endpointUrl ?? eigenScopeClient_1.DEFAULT_BASE_URL);
-        const bearerToken = String(credentials.bearerToken ?? "");
+        const httpRequestImpl = async (req) => {
+            const requestOptions = {
+                method: req.method,
+                url: req.url,
+                headers: req.headers,
+                body: req.body,
+                json: false,
+                returnFullResponse: true,
+                ignoreHttpStatusErrors: true,
+                timeout: req.timeoutMs,
+            };
+            const response = (await this.helpers.httpRequestWithAuthentication.call(this, "eigenScopeApi", requestOptions));
+            return {
+                statusCode: typeof response.statusCode === "number" ? response.statusCode : 500,
+                headers: response.headers,
+                body: response.body ?? "",
+            };
+        };
         const out = [];
         for (let i = 0; i < items.length; i++) {
             const operation = String(this.getNodeParameter("operation", i));
+            const options = this.getNodeParameter("options", i, {});
             const params = {};
             if (operation === "ragIngest") {
                 params.docId = this.getNodeParameter("docId", i);
-                params.title = this.getNodeParameter("title", i, "");
+                params.title = options.title ?? "";
                 params.text = this.getNodeParameter("text", i);
-                params.sirThreshold = this.getNodeParameter("sirThreshold", i, eigenScopeClient_1.RAG_DEFAULT_SIR_THRESHOLD);
-                params.intentThreshold = this.getNodeParameter("intentThreshold", i, eigenScopeClient_1.RAG_DEFAULT_INTENT_THRESHOLD);
+                params.sirThreshold = options.sirThreshold ?? eigenScopeClient_1.RAG_DEFAULT_SIR_THRESHOLD;
+                params.intentThreshold = options.intentThreshold ?? eigenScopeClient_1.RAG_DEFAULT_INTENT_THRESHOLD;
             }
             else if (operation === "ragRetrieve") {
                 params.query = this.getNodeParameter("query", i);
-                params.topK = this.getNodeParameter("topK", i, 10);
-                params.candidatePoolN = this.getNodeParameter("candidatePoolN", i, 50);
-                params.sirThreshold = this.getNodeParameter("sirThreshold", i, eigenScopeClient_1.RAG_DEFAULT_SIR_THRESHOLD);
-                params.intentThreshold = this.getNodeParameter("intentThreshold", i, eigenScopeClient_1.RAG_DEFAULT_INTENT_THRESHOLD);
+                params.topK = options.topK ?? 10;
+                params.candidatePoolN = options.candidatePoolN ?? 50;
+                params.sirThreshold = options.sirThreshold ?? eigenScopeClient_1.RAG_DEFAULT_SIR_THRESHOLD;
+                params.intentThreshold = options.intentThreshold ?? eigenScopeClient_1.RAG_DEFAULT_INTENT_THRESHOLD;
             }
             else if (operation === "decompose") {
                 params.text = this.getNodeParameter("text", i);
                 params.kind = this.getNodeParameter("kind", i, "raw_text");
-                params.tokenLimit = this.getNodeParameter("tokenLimit", i, 4096);
-                params.returnTokenSaliency = this.getNodeParameter("returnTokenSaliency", i, false);
-                const rawPolicy = this.getNodeParameter("separationPolicy", i, "");
+                params.tokenLimit = options.tokenLimit ?? 4096;
+                params.returnTokenSaliency = options.returnTokenSaliency ?? false;
+                const rawPolicy = options.separationPolicy ?? "";
                 if (typeof rawPolicy === "string" && rawPolicy.trim()) {
                     let policyParsed;
                     let policyJsonInvalid = false;
@@ -324,8 +413,8 @@ class EigenScope {
             else if (operation === "rehydrate") {
                 params.vaultTicket = this.getNodeParameter("vaultTicket", i);
                 params.llmTaskOutput = this.getNodeParameter("llmTaskOutput", i);
-                params.targetStyleRegister = this.getNodeParameter("targetStyleRegister", i, "neutral_institutional_brief");
-                params.consumeAndScrubVaultTicket = this.getNodeParameter("consumeAndScrubVaultTicket", i, true);
+                params.targetStyleRegister = options.targetStyleRegister ?? "neutral_institutional_brief";
+                params.consumeAndScrubVaultTicket = options.consumeAndScrubVaultTicket ?? true;
             }
             else if (operation === "vaultScrub") {
                 params.vaultTicket = this.getNodeParameter("vaultTicket", i);
@@ -334,8 +423,9 @@ class EigenScope {
                 const result = await (0, eigenScopeClient_1.executeEigenScopeOperation)({
                     operation,
                     endpointUrl,
-                    bearerToken,
+                    attachAuthHeader: false,
                     params,
+                    httpRequestImpl,
                     sleepImpl: n8n_workflow_1.sleep,
                 });
                 out.push({ json: result, pairedItem: { item: i } });

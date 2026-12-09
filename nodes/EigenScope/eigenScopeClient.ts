@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-export const N8N_EIGENSCOPE_VERSION = "0.2.24";
+export const N8N_EIGENSCOPE_VERSION = "0.2.26";
 export const CONTRACT_VERSION = "2026-10-18.v1";
 export const DEFAULT_BASE_URL = "https://eigenscope.guardianai.network";
 
@@ -136,11 +136,30 @@ function isFiniteInRange(value: unknown, min: number, max: number): value is num
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 
+function readHeaderCaseInsensitive(
+  headers: Record<string, string | string[] | undefined> | undefined,
+  name: string
+): string | undefined {
+  if (!headers) {
+    return undefined;
+  }
+  const target = name.toLowerCase();
+  for (const [k, v] of Object.entries(headers)) {
+    if (k.toLowerCase() === target) {
+      if (Array.isArray(v)) {
+        return v[0]?.trim();
+      }
+      return typeof v === "string" ? v.trim() : undefined;
+    }
+  }
+  return undefined;
+}
+
 function parseRetryAfterSeconds(
-  headers: Headers | undefined,
+  headers: Record<string, string | string[] | undefined> | undefined,
   body: Record<string, unknown>
 ): number | undefined {
-  const headerVal = headers?.get("retry-after")?.trim();
+  const headerVal = readHeaderCaseInsensitive(headers, "retry-after");
   const candidate = headerVal && headerVal.length > 0 ? headerVal : body.retry_after_seconds;
   if (candidate === undefined || candidate === null || typeof candidate === "boolean") {
     return undefined;
@@ -190,12 +209,31 @@ function nfcValidate(value: unknown, label: string, maxBytes: number, allowEmpty
   return normalized;
 }
 
+export interface EigenScopeHttpRequest {
+  method: "POST";
+  url: string;
+  headers: Record<string, string>;
+  body: string;
+  timeoutMs: number;
+}
+
+export interface EigenScopeHttpResponse {
+  statusCode: number;
+  headers?: Record<string, string | string[] | undefined>;
+  body: unknown;
+}
+
+export type EigenScopeHttpRequestImpl = (
+  req: EigenScopeHttpRequest
+) => Promise<EigenScopeHttpResponse>;
+
 export interface ExecuteEigenScopeOperationInput {
   operation: EigenScopeOperation;
   endpointUrl?: string;
-  bearerToken: string;
+  bearerToken?: string;
+  attachAuthHeader?: boolean;
   params: Record<string, unknown>;
-  fetchImpl?: typeof fetch;
+  httpRequestImpl?: EigenScopeHttpRequestImpl;
   sleepImpl?: (ms: number) => Promise<void>;
   timeoutMs?: number;
   maxRetries?: number;
@@ -203,15 +241,16 @@ export interface ExecuteEigenScopeOperationInput {
 
 /**
  * Standalone executor for all 5 EigenScope operations (`ragIngest`, `ragRetrieve`,
- * `decompose`, `rehydrate`, `vaultScrub`). Callable both from n8n `execute()` and
- * directly in Node verification tests without restricted timer or global references.
+ * `decompose`, `rehydrate`, `vaultScrub`). Invoked from n8n `execute()` via
+ * `this.helpers.httpRequestWithAuthentication` or in tests with a custom HTTP adapter.
  */
 export async function executeEigenScopeOperation(
   input: ExecuteEigenScopeOperationInput
 ): Promise<Record<string, unknown>> {
   const origin = validateServiceOrigin(input.endpointUrl ?? DEFAULT_BASE_URL);
-  const token = input.bearerToken;
-  if (typeof token !== "string" || !token || /[\r\n\u0000]/.test(token)) {
+  const attachAuthHeader = input.attachAuthHeader === true;
+  const token = input.bearerToken ?? "";
+  if (attachAuthHeader && (!token || /[\r\n\u0000]/.test(token))) {
     throw new EigenScopeNodeError("Configure bearerToken in EigenScope credentials", {
       httpStatus: 401,
       errorCode: "AUTHENTICATION_REQUIRED",
@@ -441,11 +480,18 @@ export async function executeEigenScopeOperation(
       });
   }
 
-  const fetchImpl = input.fetchImpl ?? fetch;
+  const httpRequestImpl = input.httpRequestImpl;
+  if (!httpRequestImpl) {
+    throw new EigenScopeNodeError("Missing httpRequestImpl transport adapter", {
+      httpStatus: 500,
+      errorCode: "INTERNAL_SDK_ERROR",
+      requestId,
+    });
+  }
   const timeoutMs = input.timeoutMs ?? 15_000;
   const maxRetries = Math.max(0, Math.trunc(input.maxRetries ?? 2));
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
+    ...(attachAuthHeader ? { Authorization: `Bearer ${token}` } : {}),
     "Content-Type": "application/json; charset=utf-8",
     "User-Agent": `n8n-nodes-eigenscope/${N8N_EIGENSCOPE_VERSION}`,
     "X-OrthoCore-Contract-Version": CONTRACT_VERSION,
@@ -465,19 +511,15 @@ export async function executeEigenScopeOperation(
 
   let attempt = 0;
   for (;;) {
-    let resp: Response | undefined;
+    let resp: EigenScopeHttpResponse | undefined;
     let netErrorMessage: string | undefined;
     try {
-      const signal =
-        typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
-          ? AbortSignal.timeout(timeoutMs)
-          : undefined;
-      resp = await fetchImpl(`${origin}${path}`, {
+      resp = await httpRequestImpl({
         method: "POST",
+        url: `${origin}${path}`,
         headers,
         body: JSON.stringify(body),
-        redirect: "error",
-        ...(signal ? { signal } : {}),
+        timeoutMs,
       });
     } catch (err) {
       netErrorMessage = err instanceof Error ? err.message : String(err);
@@ -496,14 +538,19 @@ export async function executeEigenScopeOperation(
       );
     }
 
-    const rawText = await resp.text();
-    if (resp.status === 200) {
+    const rawBody = resp.body;
+    const rawText = typeof rawBody === "string" ? rawBody : "";
+    if (resp.statusCode === 200) {
       let parsed: unknown;
       let parseFailed = false;
-      try {
-        parsed = JSON.parse(rawText);
-      } catch {
-        parseFailed = true;
+      if (isRecord(rawBody)) {
+        parsed = rawBody;
+      } else {
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          parseFailed = true;
+        }
       }
       if (parseFailed) {
         throw new EigenScopeNodeError(`Malformed JSON response from ${path}`, {
@@ -667,7 +714,10 @@ export async function executeEigenScopeOperation(
 
     let parsed: Record<string, unknown> = {};
     let isValidJsonObj = false;
-    if (rawText) {
+    if (isRecord(rawBody)) {
+      parsed = rawBody;
+      isValidJsonObj = true;
+    } else if (rawText) {
       try {
         const decoded = JSON.parse(rawText);
         if (isRecord(decoded)) {
@@ -679,22 +729,23 @@ export async function executeEigenScopeOperation(
       }
     }
 
+    const status = resp.statusCode;
     const retryAfter = parseRetryAfterSeconds(resp.headers, parsed);
-    const isTransient = resp.status === 429 || resp.status === 502 || resp.status === 503 || resp.status === 504;
+    const isTransient = status === 429 || status === 502 || status === 503 || status === 504;
     if (!isValidJsonObj) {
       const errorCode =
-        resp.status === 409
+        status === 409
           ? "RAG_INDEX_EMPTY"
-          : resp.status === 410
+          : status === 410
           ? "VAULT_TICKET_SCRUBBED"
-          : resp.status === 429
+          : status === 429
           ? "RATE_LIMITED"
           : isTransient
           ? "CORE_AUTHORITY_UNAVAILABLE"
           : "HTTP_REQUEST_FAILED";
-      const reasonCode = `HTTP_STATUS_${resp.status}`;
-      const detail = `Non-JSON HTTP ${resp.status} response from ${path}`;
-      if ((resp.status === 429 || resp.status === 503) && attempt < maxRetries && input.sleepImpl) {
+      const reasonCode = `HTTP_STATUS_${status}`;
+      const detail = `Non-JSON HTTP ${status} response from ${path}`;
+      if ((status === 429 || status === 503) && attempt < maxRetries && input.sleepImpl) {
         const delaySec =
           retryAfter !== undefined
             ? Math.min(retryAfter, maxRetryAfterSec)
@@ -704,7 +755,7 @@ export async function executeEigenScopeOperation(
         continue;
       }
       throw new EigenScopeNodeError(detail, {
-        httpStatus: resp.status,
+        httpStatus: status,
         errorCode,
         reasonCode,
         retryable: isTransient,
@@ -715,13 +766,13 @@ export async function executeEigenScopeOperation(
     const errorCode =
       typeof parsed.error_code === "string"
         ? parsed.error_code
-        : resp.status === 409
+        : status === 409
         ? "RAG_INDEX_EMPTY"
-        : resp.status === 410
+        : status === 410
         ? "VAULT_TICKET_SCRUBBED"
-        : resp.status === 429
+        : status === 429
         ? "RATE_LIMITED"
-        : resp.status >= 500
+        : status >= 500
         ? "CORE_AUTHORITY_UNAVAILABLE"
         : "HTTP_REQUEST_FAILED";
     const reasonCode = typeof parsed.reason_code === "string" ? parsed.reason_code : errorCode;
@@ -729,7 +780,7 @@ export async function executeEigenScopeOperation(
     const respReqId = typeof parsed.request_id === "string" ? parsed.request_id : requestId;
     const retryable = parsed.retryable !== undefined ? parsed.retryable === true : isTransient;
 
-    if ((resp.status === 429 || resp.status === 503) && retryable && attempt < maxRetries && input.sleepImpl) {
+    if ((status === 429 || status === 503) && retryable && attempt < maxRetries && input.sleepImpl) {
       const delaySec =
         retryAfter !== undefined
           ? Math.min(retryAfter, maxRetryAfterSec)
@@ -740,10 +791,10 @@ export async function executeEigenScopeOperation(
     }
 
     throw new EigenScopeNodeError(detail, {
-      httpStatus: resp.status,
+      httpStatus: status,
       errorCode,
       reasonCode,
-      retryable: resp.status === 410 ? false : retryable,
+      retryable: status === 410 ? false : retryable,
       requestId: respReqId,
     });
   }

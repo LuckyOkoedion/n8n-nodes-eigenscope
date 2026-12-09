@@ -1,4 +1,4 @@
-export declare const N8N_EIGENSCOPE_VERSION = "0.2.21";
+export declare const N8N_EIGENSCOPE_VERSION = "0.2.26";
 export declare const CONTRACT_VERSION = "2026-10-18.v1";
 export declare const DEFAULT_BASE_URL = "https://eigenscope.guardianai.network";
 export declare const RAG_MAX_TEXT_BYTES = 262144;
@@ -31,20 +31,34 @@ export declare function newRequestId(): string;
 export declare function newIdempotencyKey(prefix?: string): string;
 export declare function validateServiceOrigin(rawUrl: string, requestId?: string): string;
 export declare function isRecord(value: unknown): value is Record<string, unknown>;
+export interface EigenScopeHttpRequest {
+    method: "POST";
+    url: string;
+    headers: Record<string, string>;
+    body: string;
+    timeoutMs: number;
+}
+export interface EigenScopeHttpResponse {
+    statusCode: number;
+    headers?: Record<string, string | string[] | undefined>;
+    body: unknown;
+}
+export type EigenScopeHttpRequestImpl = (req: EigenScopeHttpRequest) => Promise<EigenScopeHttpResponse>;
 export interface ExecuteEigenScopeOperationInput {
     operation: EigenScopeOperation;
     endpointUrl?: string;
-    bearerToken: string;
+    bearerToken?: string;
+    attachAuthHeader?: boolean;
     params: Record<string, unknown>;
-    fetchImpl?: typeof fetch;
+    httpRequestImpl?: EigenScopeHttpRequestImpl;
     sleepImpl?: (ms: number) => Promise<void>;
     timeoutMs?: number;
     maxRetries?: number;
 }
 /**
  * Standalone executor for all 5 EigenScope operations (`ragIngest`, `ragRetrieve`,
- * `decompose`, `rehydrate`, `vaultScrub`). Callable both from n8n `execute()` and
- * directly in Node verification tests without restricted timer or global references.
+ * `decompose`, `rehydrate`, `vaultScrub`). Invoked from n8n `execute()` via
+ * `this.helpers.httpRequestWithAuthentication` or in tests with a custom HTTP adapter.
  */
 export declare function executeEigenScopeOperation(input: ExecuteEigenScopeOperationInput): Promise<Record<string, unknown>>;
 //# sourceMappingURL=eigenScopeClient.d.ts.map
