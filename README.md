@@ -1,4 +1,4 @@
-# n8n-nodes-eigenscope (`0.2.26`)
+# n8n-nodes-eigenscope (`0.2.27`)
 
 Teams want to automate real workflows in n8n—replying to customer tickets, summarizing sales calls, reviewing contracts, or answering questions from company docs—without accidentally sending raw names, emails, IBANs, or API keys to an external AI model, and without letting a hidden instruction inside an email or webhook hijack their agent.
 

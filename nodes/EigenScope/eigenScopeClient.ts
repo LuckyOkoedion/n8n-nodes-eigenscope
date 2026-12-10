@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-export const N8N_EIGENSCOPE_VERSION = "0.2.26";
+export const N8N_EIGENSCOPE_VERSION = "0.2.27";
 export const CONTRACT_VERSION = "2026-10-18.v1";
 export const DEFAULT_BASE_URL = "https://eigenscope.guardianai.network";
 

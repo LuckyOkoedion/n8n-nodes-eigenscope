@@ -15,7 +15,6 @@ import {
   DEFAULT_BASE_URL,
   EigenScopeHttpRequest,
   EigenScopeHttpRequestImpl,
-  EigenScopeHttpResponse,
   EigenScopeNodeError,
   EigenScopeOperation,
   N8N_EIGENSCOPE_VERSION,
@@ -101,7 +100,7 @@ export class EigenScope implements INodeType {
           { name: "Vault Custody", value: "vault" },
         ],
         default: "rag",
-        description: "Choose whether to screen knowledge-base documents, protect/restore prompts, or manually clear a temporary vault.",
+        description: "Choose whether to screen knowledge-base documents, protect/restore prompts, or manually clear a temporary vault",
       },
       {
         displayName: "Operation",
@@ -170,7 +169,7 @@ export class EigenScope implements INodeType {
         default: "",
         required: true,
         displayOptions: { show: { operation: ["ragIngest"] } },
-        description: "Unique identifier for this document (1 to 256 characters, such as 'kb-billing-01').",
+        description: "Unique identifier for this document (1 to 256 characters, such as 'kb-billing-01')",
       },
       {
         displayName: "Text",
@@ -180,7 +179,7 @@ export class EigenScope implements INodeType {
         default: "",
         required: true,
         displayOptions: { show: { operation: ["ragIngest", "decompose"] } },
-        description: "Text to protect or screen—such as a customer email, contract note, tool output, or help-center article.",
+        description: "Text to protect or screen—such as a customer email, contract note, tool output, or help-center article",
       },
       {
         displayName: "Query",
@@ -189,7 +188,7 @@ export class EigenScope implements INodeType {
         default: "",
         required: true,
         displayOptions: { show: { operation: ["ragRetrieve"] } },
-        description: "The user question or search query used to find safe matching documents.",
+        description: "The user question or search query used to find safe matching documents",
       },
       {
         displayName: "Vault Ticket",
@@ -198,7 +197,7 @@ export class EigenScope implements INodeType {
         default: "",
         required: true,
         displayOptions: { show: { operation: ["rehydrate", "vaultScrub"] } },
-        description: "Short-lived vault ticket returned by the earlier Decompose step (starts with 'vlt_').",
+        description: "Short-lived vault ticket returned by the earlier Decompose step (starts with 'vlt_')",
       },
       {
         displayName: "LLM Task Output",
@@ -208,12 +207,14 @@ export class EigenScope implements INodeType {
         default: "",
         required: true,
         displayOptions: { show: { operation: ["rehydrate"] } },
-        description: "The draft response returned by your OpenAI, Anthropic, Gemini, or other AI node.",
+        description: "The draft response returned by your OpenAI, Anthropic, Gemini, or other AI node",
       },
       {
         displayName: "Input Kind",
         name: "kind",
         type: "options",
+        default: "raw_text",
+        required: true,
         displayOptions: { show: { operation: ["decompose"] } },
         options: [
           {
@@ -232,8 +233,7 @@ export class EigenScope implements INodeType {
             description: "Serialized conversation turns or chat history",
           },
         ],
-        default: "raw_text",
-        description: "Choose the format of the input text so EigenScope handles fields cleanly.",
+        description: "Choose the format of the input text so EigenScope handles fields cleanly",
       },
       {
         displayName: "Options",
@@ -259,14 +259,14 @@ export class EigenScope implements INodeType {
             typeOptions: { minValue: 0.15, maxValue: 0.65, numberPrecision: 2 },
             default: 0.35,
             description:
-              "Sensitivity for catching untrusted instruction overrides inside a document (0.15 to 0.65, default 0.35).",
+              "Sensitivity for catching untrusted instruction overrides inside a document (0.15 to 0.65, default 0.35)",
           },
           {
             displayName: "Title",
             name: "title",
             type: "string",
             default: "",
-            description: "Optional human-friendly title shown in search and screening results (for example, 'Billing Policy').",
+            description: "Optional human-friendly title shown in search and screening results (for example, 'Billing Policy')",
           },
         ],
       },
@@ -294,7 +294,7 @@ export class EigenScope implements INodeType {
             typeOptions: { minValue: 0.05, maxValue: 0.95, numberPrecision: 2 },
             default: 0.35,
             description:
-              "How strictly to block hidden command/hijack instructions in retrieved chunks (0.05 to 0.95, default 0.35).",
+              "How strictly to block hidden command/hijack instructions in retrieved chunks (0.05 to 0.95, default 0.35)",
           },
           {
             displayName: "SIR Threshold",
@@ -303,7 +303,7 @@ export class EigenScope implements INodeType {
             typeOptions: { minValue: 0.15, maxValue: 0.65, numberPrecision: 2 },
             default: 0.35,
             description:
-              "Sensitivity for filtering suspicious or off-topic retrieved chunks at query time (0.15 to 0.65, default 0.35).",
+              "Sensitivity for filtering suspicious or off-topic retrieved chunks at query time (0.15 to 0.65, default 0.35)",
           },
           {
             displayName: "Top K",
@@ -330,7 +330,7 @@ export class EigenScope implements INodeType {
             type: "boolean",
             default: false,
             description:
-              "Include extra sensitivity details per token for debugging (Raw Text mode only; leave off in normal workflows to keep node output light).",
+              "Whether to include extra sensitivity details per token for debugging (Raw Text mode only; leave off in normal workflows to keep node output light)",
           },
           {
             displayName: "Separation Policy (JSON)",
@@ -346,7 +346,7 @@ export class EigenScope implements INodeType {
             type: "number",
             typeOptions: { minValue: 1, maxValue: 4096 },
             default: 4096,
-            description: "Maximum number of tokens processed from the input text (1 to 4096, default 4096).",
+            description: "Maximum number of tokens processed from the input text (1 to 4096, default 4096)",
           },
         ],
       },
@@ -364,7 +364,7 @@ export class EigenScope implements INodeType {
             type: "boolean",
             default: true,
             description:
-              "Automatically wipe the temporary vault ticket as soon as original values are restored (recommended). Turn off only if downstream branches need the same ticket, then clear it with Vault Scrub.",
+              "Whether to automatically wipe the temporary vault ticket as soon as original values are restored (recommended). Turn off only if downstream branches need the same ticket, then clear it with Vault Scrub.",
           },
           {
             displayName: "Target Style Register",
